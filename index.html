@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Acesso - Portaria</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Formulário */
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-save {
+            background: var(--success);
+            color: white;
+            padding: 12px 20px;
+            margin-top: 20px;
+            width: 100%;
+            font-size: 1em;
+        }
+
+        .btn-save:hover { background: #219150; }
+
+        /* Tabela */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85em;
+        }
+
+        th {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .in { background: #d4edda; color: #155724; }
+        .out { background: #f8d7da; color: #721c24; }
+
+        .btn-out {
+            background: var(--danger);
+            color: white;
+            padding: 5px 10px;
+        }
+
+        .btn-delete {
+            background: #95a5a6;
+            color: white;
+            padding: 5px 10px;
+            margin-left: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-form { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Controle de Acesso - Portaria</h1>
+        <p id="current-date"></p>
+    </header>
+
+    <section class="card">
+        <h3>Registrar Nova Entrada</h3>
+        <form id="registro-form">
+            <div class="grid-form">
+                <div class="form-group">
+                    <label>Nome do Visitante/Motorista</label>
+                    <input type="text" id="nome" required placeholder="Ex: João Silva">
+                </div>
+                <div class="form-group">
+                    <label>Empresa</label>
+                    <input type="text" id="empresa" required placeholder="Nome da empresa">
+                </div>
+                <div class="form-group">
+                    <label>Veículo (Placa/Modelo)</label>
+                    <input type="text" id="veiculo" placeholder="Opcional">
+                </div>
+                <div class="form-group">
+                    <label>Local de Destino</label>
+                    <input type="text" id="local" required placeholder="Ex: Almoxarifado">
+                </div>
+                <div class="form-group">
+                    <label>Autorizado por:</label>
+                    <input type="text" id="autorizador" required placeholder="Quem autorizou?">
+                </div>
+                <div class="form-group">
+                    <label>Setor do Autorizador</label>
+                    <input type="text" id="setor" required placeholder="Ex: RH / Produção">
+                </div>
+            </div>
+            <button type="submit" class="btn-save">Registrar Entrada</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h3>Registros de Hoje</h3>
+        <div class="table-container">
+            <table id="tabela-registros">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Visitante</th>
+                        <th>Empresa</th>
+                        <th>Veículo</th>
+                        <th>Destino</th>
+                        <th>Autorizado por</th>
+                        <th>Entrada</th>
+                        <th>Saída</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="lista-corpo">
+                    </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+    // Inicialização de dados
+    let registros = JSON.parse(localStorage.getItem('portaria_dados')) || [];
+    const form = document.getElementById('registro-form');
+    
+    // Mostra data atual no header
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('pt-BR');
+
+    // Função para Salvar
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const novoRegistro = {
+            id: Date.now(),
+            data: new Date().toLocaleDateString('pt-BR'),
+            nome: document.getElementById('nome').value,
+            empresa: document.getElementById('empresa').value,
+            veiculo: document.getElementById('veiculo').value || 'N/A',
+            local: document.getElementById('local').value,
+            autorizador: document.getElementById('autorizador').value,
+            setor: document.getElementById('setor').value,
+            horaEntrada: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}),
+            horaSaida: '--:--'
+        };
+
+        registros.push(novoRegistro);
+        salvarDados();
+        renderizarTabela();
+        form.reset();
+    });
+
+    // Função para registrar saída
+    function registrarSaida(id) {
+        const index = registros.findIndex(r => r.id === id);
+        if (index !== -1) {
+            registros[index].horaSaida = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+            salvarDados();
+            renderizarTabela();
+        }
+    }
+
+    // Função para excluir registro
+    function excluirRegistro(id) {
+        if(confirm("Deseja remover este registro permanentemente?")) {
+            registros = registros.filter(r => r.id !== id);
+            salvarDados();
+            renderizarTabela();
+        }
+    }
+
+    function salvarDados() {
+        localStorage.setItem('portaria_dados', JSON.stringify(registros));
+    }
+
+    function renderizarTabela() {
+        const corpo = document.getElementById('lista-corpo');
+        corpo.innerHTML = '';
+
+        // Mostra os mais recentes primeiro
+        [...registros].reverse().forEach(reg => {
+            const tr = document.createElement('tr');
+            
+            const btnSaida = reg.horaSaida === '--:--' 
+                ? `<button onclick="registrarSaida(${reg.id})" class="btn-out">Dar Saída</button>` 
+                : `<span class="status-badge out">Finalizado</span>`;
+
+            tr.innerHTML = `
+                <td>${reg.data}</td>
+                <td><strong>${reg.nome}</strong></td>
+                <td>${reg.empresa}</td>
+                <td>${reg.veiculo}</td>
+                <td>${reg.local}</td>
+                <td>${reg.autorizador} (${reg.setor})</td>
+                <td><span class="status-badge in">${reg.horaEntrada}</span></td>
+                <td><span class="status-badge ${reg.horaSaida !== '--:--' ? 'out' : ''}">${reg.horaSaida}</span></td>
+                <td>
+                    ${btnSaida}
+                    <button onclick="excluirRegistro(${reg.id})" class="btn-delete">X</button>
+                </td>
+            `;
+            corpo.appendChild(tr);
+        });
+    }
+
+    // Carregar tabela ao iniciar
+    renderizarTabela();
+</script>
+
+</body>
+</html>
